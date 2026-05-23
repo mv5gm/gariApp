@@ -1,0 +1,250 @@
+import React, { useEffect, useState } from 'react';
+import { ScrollView, View, Text, TextInput, Pressable, ActivityIndicator, Alert, Image, Platform } from 'react-native';
+import { Picker } from '@react-native-picker/picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import globalStyles from '../../styles/globalStyles';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import MultiFileUploader from '../../components/MultiFileUploader';
+import * as Location from 'expo-location';
+import { ANDROID_RIESGOS, API_BASE, API_HOST } from '../../utils/apiConfig';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Banner } from '../../components/banner';
+import { apiFetch } from '../../utils/api';
+
+export default function Edit() {
+
+    const router = useRouter();
+    const params = useLocalSearchParams();
+    const id = params.id;
+    const [loading, setLoading] = useState(true);
+    const [description, setDescription] = useState('');
+    const [latitude, setLatitude] = useState('');
+    const [longitude, setLongitude] = useState('');
+    const [locError, setLocError] = useState(null);
+    const [userName, setUserName] = useState(null);
+    const [userId, setUserId] = useState(null);
+    const [municipioId, setMunicipioId] = useState(null);
+    const [tipoId, setTipoId] = useState(1);
+    const [images, setImages] = useState([]);
+    const [existingImages, setExistingImages] = useState([]);
+    const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        (async () => {
+            try {
+                const raw = await AsyncStorage.getItem('user');
+                if (!raw) {
+                    router.replace('/');
+                    return;
+                }
+                const user = JSON.parse(raw);
+                setUserName(user.name || user.nombre || null);
+                setUserId(user.id ?? user.user_id ?? null);
+                setMunicipioId(user.municipio_id ?? user.municipioId ?? null);
+            } catch (e) {
+                console.warn('Error leyendo usuario:', e);
+                router.replace('/');
+            }
+        })();
+    }, []);
+
+    useEffect(() => {
+        (async () => {
+            if (!id) return setLoading(false);
+            try {
+                const res = await apiFetch(`${ANDROID_RIESGOS}/${id}`);
+                const json = await res.json();
+                setDescription(json.descripcion || '');
+                setLatitude(String(json.latitud || ''));
+                setLongitude(String(json.longitud || ''));
+                setTipoId(Number(json.tipo_id || json.tipo?.id || 1));
+                setExistingImages(json.imagenes || []);
+            } catch (e) {
+                console.warn('Error cargando riesgo:', e);
+            } finally {
+                setLoading(false);
+            }
+        })();
+    }, [id]);
+
+    const getLocation = async () => {
+        try {
+            setLocError('Obteniendo ubicación...');
+            const { status } = await Location.requestForegroundPermissionsAsync();
+            if (status !== 'granted') {
+                setLocError('Permiso denegado para ubicación');
+                return;
+            }
+            const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest, maximumAge: 0, timeout: 15000 });
+            setLatitude(String(Number(loc.coords.latitude).toFixed(6)));
+            setLongitude(String(Number(loc.coords.longitude).toFixed(6)));
+            setLocError(null);
+        } catch (e) {
+            console.warn('Location error', e);
+            setLocError('Error obteniendo ubicación');
+        }
+    };
+
+    const deleteImage = async (imageId) => {  
+      
+      const confirmado = confirm('¿Estás seguro de que deseas eliminar esta imagen?');
+      if (!confirmado) return;
+
+      try {
+          const res = await apiFetch(`${API_BASE}/android/eliminarImagen/${imageId}`, {
+              method: 'GET',
+              headers: { 'Accept': 'application/json' },
+          });
+          const json = await res.json().catch(() => null);
+          if (res.ok && json?.success) {
+              setExistingImages(prev => prev.filter(img => img.id !== imageId));
+              alert('Éxito', 'Imagen eliminada correctamente');
+          } else {
+              const msg = json?.message || 'Error eliminando imagen';
+              alert('Error', msg);
+          }
+      } catch (e) {
+          console.warn('Delete image error', e);
+          alert('Error', 'No se pudo eliminar la imagen');
+      }
+    };
+
+    const handleSubmit = async () => {
+        try {
+            setSubmitting(true);
+            const form = new FormData();
+            
+            // Datos básicos
+            form.append('id', String(id));
+            form.append('descripcion', description);
+            form.append('latitud', latitude);
+            form.append('longitud', longitude);
+            if (userId) form.append('user_id', String(userId));
+            if (municipioId) form.append('municipio_id', String(municipioId));
+            form.append('tipo_id', String(tipoId));
+            
+            // Truco de Laravel para soportar archivos en edición (PUT)
+            form.append('_method', 'PUT');
+
+            // Procesar imágenes nuevas
+            for (const f of images) {
+                const fileToAppend = f.raw || f;
+                
+                if (Platform.OS === 'web') {
+                    // En Web, si es un File de HTML5
+                    if (fileToAppend instanceof File) {
+                        form.append('imagenes[]', fileToAppend);
+                    } else {
+                        // Si viene de un picker que da URI en web, convertir a Blob
+                        const response = await fetch(f.uri);
+                        const blob = await response.blob();
+                        form.append('imagenes[]', blob, f.name || 'image.jpg');
+                    }
+                } else {
+                    // En Android/iOS, pasar el objeto de imagen directamente
+                    form.append('imagenes[]', {
+                        uri: f.uri,
+                        type: 'image/jpeg', // O detectar dinámicamente
+                        name: f.name || `photo_${Date.now()}.jpg`,
+                    });
+                }
+            }
+
+            const apiUrl = `${ANDROID_RIESGOS}/${id}`;
+            
+            // IMPORTANTE: Al enviar archivos, usamos POST y dejamos que 
+            // _method=PUT haga el trabajo en Laravel.
+            const res = await apiFetch(apiUrl, {
+                method: 'POST', 
+                body: form,
+                // apiFetch ya maneja Authorization y Accept: application/json
+            });
+
+            const json = await res.json().catch(() => null);
+
+            if (res.ok && json?.success) {
+                alert('Éxito', 'Riesgo actualizado correctamente');
+                router.replace('/riesgos/buscar');
+            } else {
+                alert('Error', json?.message || 'No se pudo actualizar');
+            }
+        } catch (e) {
+            console.error('Error en el submit:', e);
+            alert('Error', 'Error de conexión al servidor');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    if (loading) return <View style={globalStyles.containerSmall}><ActivityIndicator /></View>;
+
+    return (
+      <ScrollView style={globalStyles.container}>
+        <Banner />
+        <View style={globalStyles.containerSecondary}>
+          <Text style={globalStyles.text}>
+            Editar Riesgo #{id}
+          </Text>
+          <Text style={globalStyles.label}>Descripción</Text>
+          <TextInput
+              style={[globalStyles.input, { height: 100 }]}
+              placeholder="Descripción del Riesgo"
+              value={description}
+              onChangeText={setDescription}
+              multiline={true}
+              numberOfLines={4}
+              textAlignVertical="top"
+          />
+          <Text style={globalStyles.label}>Latitud</Text>
+          <TextInput style={globalStyles.input} placeholder="Latitud" value={latitude} onChangeText={setLatitude} />
+
+          <Text style={globalStyles.label}>Longitud</Text>
+          <TextInput style={globalStyles.input} placeholder="Longitud" value={longitude} onChangeText={setLongitude} />
+
+          <Pressable style={[globalStyles.button, { marginVertical: 10 }]} onPress={getLocation}>
+            <FontAwesome name="map-marker" size={24} color="white" />
+            <Text style={globalStyles.buttonText}>Obtener ubicación</Text>
+          </Pressable>
+          {locError ? <Text style={{ color: 'red', marginBottom: 8 }}>{locError}</Text> : null}
+
+          <Text style={globalStyles.label}>Tipo de Riesgo</Text>
+          <View style={globalStyles.select}>
+            <Picker selectedValue={tipoId} onValueChange={(v) => setTipoId(v)} style={{ padding: 10 }}>
+              <Picker.Item label="Natural" value={1} />
+              <Picker.Item label="Antropico" value={2} />
+            </Picker>
+          </View>          
+
+          <MultiFileUploader showUploadButton={false} onFilesChange={setImages} />
+
+          <Pressable style={globalStyles.button} onPress={handleSubmit} disabled={submitting}>
+            <Text style={globalStyles.buttonText}>{submitting ? 'Enviando...' : 'Guardar cambios'}</Text>
+          </Pressable>
+          
+          {existingImages.length > 0 && (
+            <View style={{ marginTop: 20 }}>
+              <Text style={globalStyles.label}>Imágenes existentes</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 10 }}>
+                {existingImages.map((img) => (
+                  <View key={img.id} style={{ marginRight: 10, alignItems: 'center' }}>
+                      <Image
+                        source={{ uri: `${API_HOST}/storage/${img.url}`.trim() }} // Usar objeto con propiedad uri y trim()
+                        style={{ width: 80, height: 80, borderRadius: 8 }}
+                        resizeMode="cover"
+                        />
+                    <Pressable
+                      style={{ backgroundColor: '#d9534f', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, marginTop: 5 }}
+                      onPress={() => deleteImage(img.id)}
+                    >
+                      <Text style={{ color: '#fff', fontSize: 12 }}>Eliminar</Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+          
+        </View>
+      </ScrollView>
+    );
+}
