@@ -19,18 +19,21 @@ export default function Buscar() {
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState('');
   const [userName, setUserName] = useState(null);
+  
+  const [userId, setUserId] = useState(null);
 
   useEffect(() => {
     (async () => {
       try {
         const raw = await AsyncStorage.getItem('user');
         if (!raw) {
-          // no logeado -> redirigir al login
           router.replace('/');
           return;
         }
         const user = JSON.parse(raw);
         setUserName(user.name || user.nombre || null);
+        
+        setUserId(user.id || null);
       } catch (e) {
         console.warn('Error leyendo usuario:', e);
         router.replace('/');
@@ -38,11 +41,16 @@ export default function Buscar() {
     })();
   }, []);
 
-  const fetchRiesgos = async () => {
+  // 3. Modificamos fetchRiesgos para que reciba el id del usuario por parámetro
+  const fetchRiesgos = async (idUsuario) => {
+    const idToQuery = idUsuario || userId;
+    if (!idToQuery) return; // Si no hay ID disponible, cancelamos la petición
+
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch(`${ANDROID_RIESGOS}`);
+      // Concatenamos el parámetro ?user_id= a la URL de consulta
+      const res = await apiFetch(`${ANDROID_RIESGOS}?user_id=${idToQuery}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setRiesgos(data);
@@ -53,13 +61,20 @@ export default function Buscar() {
     }
   };
 
-  useEffect(() => { fetchRiesgos(); }, []);
+  // 4. Segundo useEffect: Se dispara ÚNICAMENTE cuando el userId ya se cargó de AsyncStorage
+  useEffect(() => {
+    if (userId) {
+      fetchRiesgos(userId);
+    }
+  }, [userId]);
 
+  // 5. Ajustamos el evento de recarga (onRefresh)
   const onRefresh = async () => {
+    if (!userId) return;
     setRefreshing(true);
-    await fetchRiesgos();
+    await fetchRiesgos(userId);
     setRefreshing(false);
-  };
+  } ;
 
   const filtered = riesgos.filter(r => {
     if (!query) return true;
