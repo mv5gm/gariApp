@@ -20,7 +20,6 @@ export default function Registrar() {
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [locError, setLocError] = useState(null);
-  const [userName, setUserName] = useState(null);
   const [userId, setUserId] = useState(null);
   const [municipioId, setMunicipioId] = useState(null);
   const [tipoId, setTipoId] = useState(1);
@@ -40,7 +39,6 @@ export default function Registrar() {
             return;
           }
           const user = JSON.parse(raw);
-          setUserName(user.name || user.nombre || null);
           setUserId(user.id ?? user.user_id ?? null);
           setMunicipioId(user.municipio_id ?? user.municipioId ?? null);
         } catch (e) {

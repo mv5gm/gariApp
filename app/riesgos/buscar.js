@@ -121,20 +121,22 @@ export default function Buscar() {
     <View style={globalStyles.itemList}>
       <View style={{flexDirection:'column',justifyContent:'space-between',width:'70%'}}>
         <View style={{width:'100%'}}>
-          <Text style={{fontWeight:'700'}}>{item.tipo?.nombre || '—'} — {item.municipio?.nombre || '—'}</Text>
+          <Text style={{fontWeight:'700'}}> ID: {item.id} - {item.tipo?.nombre || '—'} - {item.municipio?.nombre || '—'}</Text>
           <Text style={{color:'#666',fontSize:12}}>{item.fecha}</Text>
         </View>
         <View style={{width:'100%'}}>
           <Text style={{marginTop:6,width:'100%'}}>{item.descripcion}</Text>
         </View>
       </View>
-      <View style={{flexDirection:'row',marginTop:8,justifyContent:'flex-end',width:'30%'}}>
-        <Pressable onPress={() => router.push(`/riesgos/${item.id}`)} style={globalStyles.botonList}>
-          <FontAwesome name="pencil" size={20} color="white" />
-        </Pressable>
-        <Pressable onPress={() => router.push(`/riesgos/eliminar?id=${item.id}`)} style={[globalStyles.botonList,{ backgroundColor:'red' }]}>
-          <FontAwesome name="trash" size={20} color="white" />
-        </Pressable>
+      <View style={{flexDirection:'column',justifyContent:'space-between',alignItems:'flex-end',width:'30%'}} >
+        <View style={{flexDirection:'row',marginTop:8,justifyContent:'flex-end',width:'30%'}} >  
+          <Pressable onPress={() => router.push(`/riesgos/${item.id}`)} style={globalStyles.botonList}>
+            <FontAwesome name="pencil" size={20} color="white" />
+          </Pressable>
+          <Pressable onPress={() => router.push(`/riesgos/eliminar?id=${item.id}`)} style={[globalStyles.botonList,{ backgroundColor:'red' }]}>
+            <FontAwesome name="trash" size={20} color="white" />
+          </Pressable>
+        </View>  
       </View>
     </View>
   );

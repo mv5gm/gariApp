@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View, Text, TextInput, Pressable, ActivityIndicator, Alert, Image, Platform } from 'react-native';
+import { ScrollView, View, Text, TextInput, Pressable, ActivityIndicator, Image, Platform } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import globalStyles from '../../styles/globalStyles';
@@ -21,7 +21,6 @@ export default function Edit() {
     const [latitude, setLatitude] = useState('');
     const [longitude, setLongitude] = useState('');
     const [locError, setLocError] = useState(null);
-    const [userName, setUserName] = useState(null);
     const [userId, setUserId] = useState(null);
     const [municipioId, setMunicipioId] = useState(null);
     const [tipoId, setTipoId] = useState(1);
@@ -38,7 +37,6 @@ export default function Edit() {
                     return;
                 }
                 const user = JSON.parse(raw);
-                setUserName(user.name || user.nombre || null);
                 setUserId(user.id ?? user.user_id ?? null);
                 setMunicipioId(user.municipio_id ?? user.municipioId ?? null);
             } catch (e) {
