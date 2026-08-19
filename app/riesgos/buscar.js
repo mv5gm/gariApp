@@ -1,14 +1,14 @@
-import React, { useEffect, useState } from "react";
-import { ScrollView,View, Text, Image, TextInput, Pressable, FlatList, ActivityIndicator } from "react-native";
+import React, { useEffect, useState, useCallback } from "react";
+import { ScrollView,View, Text, TextInput, Pressable, FlatList, ActivityIndicator } from "react-native";
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import icon from '../../assets/icon.png';
 import globalStyles from '../../styles/globalStyles';
-import { colors } from '../../styles/globalStyles';
-import { Link } from "expo-router";
+import { Link, useFocusEffect } from "expo-router";
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Banner } from '../../components/banner';
 import { ANDROID_RIESGOS } from '../../utils/apiConfig';
 import { apiFetch } from '../../utils/api';
+import { getPendientes } from '../../utils/riesgoQueue';
+import { syncPendingRiesgos } from '../../utils/syncRiesgos';
 
 const { useRouter } = require('expo-router');
 export default function Buscar() {
@@ -21,6 +21,37 @@ export default function Buscar() {
   const [userName, setUserName] = useState(null);
   
   const [userId, setUserId] = useState(null);
+  const [pendientes, setPendientes] = useState([]);
+  const [syncing, setSyncing] = useState(false);
+
+  const loadPendientes = useCallback(async () => {
+    const list = await getPendientes();
+    setPendientes(list);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadPendientes();
+    }, [loadPendientes])
+  );
+
+  const onSyncNow = async () => {
+    setSyncing(true);
+    try {
+      const { synced, failed } = await syncPendingRiesgos();
+      await loadPendientes();
+      if (synced > 0 && userId) fetchRiesgos(userId);
+      alert(
+        'Sincronización',
+        `Se subieron ${synced} riesgo(s) a internet.${failed > 0 ? ` ${failed} quedaron pendientes.` : ''}`
+      );
+    } catch (e) {
+      console.warn('Error sincronizando:', e);
+      alert('Error', 'No se pudo sincronizar');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   useEffect(() => {
     (async () => {
@@ -119,6 +150,18 @@ export default function Buscar() {
             </Text>
           </Link>
         </View>
+        {pendientes.length > 0 && (
+          <View style={{ width:'100%', backgroundColor:'#fff3cd', padding:12, borderRadius:8, marginBottom:10 }}>
+            <Text style={{ fontWeight:'700', color:'#856404' }}>
+              {pendientes.length} riesgo(s) pendiente(s) de subir
+            </Text>
+            <Pressable style={[globalStyles.button, { marginTop: 8 }]} onPress={onSyncNow} disabled={syncing}>
+              <Text style={globalStyles.buttonText}>
+                {syncing ? 'Sincronizando...' : 'Sincronizar ahora'}
+              </Text>
+            </Pressable>
+          </View>
+        )}
         <TextInput
           style={globalStyles.input}
           placeholder="Buscar Riesgo"

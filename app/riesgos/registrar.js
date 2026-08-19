@@ -1,17 +1,17 @@
 import React, { useEffect,useState } from 'react';
-import { ScrollView,View, Text, Image, TextInput, Pressable,Platform, Alert, ActivityIndicator } from "react-native";
+import { ScrollView,View, Text, TextInput, Pressable } from "react-native";
 import { Picker } from '@react-native-picker/picker';
-import icon from '../../assets/icon.png';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import globalStyles from '../../styles/globalStyles';
-import { colors } from '../../styles/globalStyles';
-import { Link } from "expo-router";
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import MultiFileUploader from '../../components/MultiFileUploader';
 import * as Location from 'expo-location';
 import { Banner } from '../../components/banner';
 import { ANDROID_RIESGOS } from '../../utils/apiConfig';
 import { apiFetch } from '../../utils/api';
+import { enqueueRiesgo } from '../../utils/riesgoQueue';
+import { buildRiesgoFormData, persistImagenesOffline } from '../../utils/riesgoForm';
+import { isConnected } from '../../utils/syncRiesgos';
 
 const { useRouter } = require('expo-router');
 export default function Registrar() {
@@ -77,58 +77,61 @@ export default function Registrar() {
   const handleSubmit = async () => {
     try {
       setSubmitting(true);
-      const form = new FormData();
-      form.append('descripcion', description);
-      form.append('latitud', latitude);
-      form.append('longitud', longitude);
-      // campos ocultos: user_id y municipio_id
-      if (userId) form.append('user_id', String(userId));
-      if (municipioId) form.append('municipio_id', String(municipioId));
-      // tipo de riesgo
-      form.append('tipo_id', String(tipoId));
 
-      // append images as 'imagenes[]' (Laravel commonly receives arrays this way)
-      // Ensure files are actual File/Blob objects on web/native before appending
-      const appendPromises = images.map(async (f, i) => {
-        const uri = f.uri || (f.raw ? f.raw.uri : null);
-        if (!uri) return;
+      const payload = {
+        id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        descripcion: description,
+        latitud: latitude,
+        longitud: longitude,
+        user_id: userId || null,
+        municipio_id: municipioId || null,
+        tipo_id: tipoId,
+        imagenes: images.map((f) => ({
+          uri: f.uri || (f.raw ? f.raw.uri : null),
+          name: f.name,
+          mimeType: f.mimeType || f.type,
+        })),
+        creadoEn: new Date().toISOString(),
+        intentos: 0,
+      };
 
-        // En React Native, para que Laravel detecte 'hasFile', 
-        // el objeto debe tener uri, type y name.
-        const fileType = uri.substring(uri.lastIndexOf(".") + 1);
-        const extension = fileType.toLowerCase() === 'jpg' ? 'jpeg' : fileType;
+      const online = await isConnected();
 
-        form.append('imagenes[]', {
-          uri: Platform.OS === 'android' ? uri : uri.replace('file://', ''),
-          type: `image/${extension}`,
-          name: `foto_${i}_${Date.now()}.${fileType}`,
-        });
-      });
+      if (online) {
+        try {
+          const form = buildRiesgoFormData(payload);
+          const res = await apiFetch(ANDROID_RIESGOS, {
+            method: 'POST',
+            body: form,
+          });
 
-      await Promise.all(appendPromises);
-      
-      const res = await apiFetch(ANDROID_RIESGOS, {
-        method: 'POST',
-        body: form,
-      });
+          const json = await res.json().catch(() => null);
 
-      const json = await res.json().catch(() => null);
+          if (!res.ok) {
+            const msg = json?.message || `Error ${res.status}`;
+            alert('Error', msg);
+            return;
+          }
 
-      if (!res.ok) {
-        const msg = json?.message || `Error ${res.status}`;
-        alert('Error', msg);
-        return;
+          if (json?.success === true) {
+            alert('Éxito', json.message);
+            router.replace('/riesgos/buscar');
+          } else {
+            const msg = json?.message || 'Error desconocido';
+            alert('Error', msg);
+          }
+          return;
+        } catch (e) {
+          console.warn('Envío falló, guardando offline:', e);
+        }
       }
-      
-      if(json?.success === true){
-          alert('Éxito', json.message);
-          router.replace('/riesgos/buscar');
-      }
-      else{
-          const msg = json?.message || 'Error desconocido';
-          alert('Error', msg);
-      }     
-      
+
+      const persistentImages = await persistImagenesOffline(payload.imagenes);
+      await enqueueRiesgo({ ...payload, imagenes: persistentImages });
+      alert(
+        'Guardado sin conexión',
+        'El riesgo se guardó en tu dispositivo y se subirá automáticamente cuando tengas internet.'
+      );
     } catch (e) {
       console.warn('Submit error', e);
       alert('Error', 'No se pudo enviar el formulario');
