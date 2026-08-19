@@ -18,7 +18,6 @@ export default function Buscar() {
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState('');
-  const [userName, setUserName] = useState(null);
   
   const [userId, setUserId] = useState(null);
   const [pendientes, setPendientes] = useState([]);
@@ -62,7 +61,6 @@ export default function Buscar() {
           return;
         }
         const user = JSON.parse(raw);
-        setUserName(user.name || user.nombre || null);
         
         setUserId(user.id || null);
       } catch (e) {
@@ -97,7 +95,7 @@ export default function Buscar() {
     if (userId) {
       fetchRiesgos(userId);
     }
-  }, [userId]);
+  });
 
   // 5. Ajustamos el evento de recarga (onRefresh)
   const onRefresh = async () => {
