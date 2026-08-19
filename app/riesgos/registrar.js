@@ -188,8 +188,20 @@ export default function Registrar() {
         <Text style={globalStyles.label}>Tipo de Riesgo</Text>
         <View style={globalStyles.select}>
           <Picker selectedValue={tipoId} onValueChange={(v) => setTipoId(v)} style={{ padding: 10 }}>
-            <Picker.Item label="Natural" value={1} />
-            <Picker.Item label="Antropico" value={2} />
+            <Picker.Item label="── ORIGEN NATURAL ──" value="" enabled={false} />
+            
+            <Picker.Item label="Inundacion" value={4} />
+            <Picker.Item label="Deslave" value={5} />
+            <Picker.Item label="Incendio forestal" value={6} />
+            
+            <Picker.Item label="── ORIGEN ANTRÓPICO ──" value="" enabled={false} />
+            
+            <Picker.Item label="Tendidio electrico" value={7} />
+            <Picker.Item label="Falla vial" value={8} />
+            <Picker.Item label="Estructural" value={9} />
+            <Picker.Item label="Incendio" value={10} />
+            <Picker.Item label="Vertedero" value={11} />
+            <Picker.Item label="Obstruccion de drenaje" value={12} />
           </Picker>
         </View>
 
