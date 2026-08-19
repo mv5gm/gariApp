@@ -46,7 +46,7 @@ export default function Edit() {
                 router.replace('/');
             }
         })();
-    }, []);
+    });
 
     useEffect(() => {
         (async () => {

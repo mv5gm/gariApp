@@ -70,7 +70,7 @@ export default function Buscar() {
         router.replace('/');
       }
     })();
-  }, []);
+  });
 
   // 3. Modificamos fetchRiesgos para que reciba el id del usuario por parámetro
   const fetchRiesgos = async (idUsuario) => {

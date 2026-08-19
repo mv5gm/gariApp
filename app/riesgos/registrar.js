@@ -48,7 +48,7 @@ export default function Registrar() {
           router.replace('/');
         }
       })();
-    }, []);
+    });
 
   const getLocation = async () => {
     try {
