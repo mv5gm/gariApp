@@ -177,83 +177,84 @@ export default function Edit() {
     if (loading) return <View style={globalStyles.containerSmall}><ActivityIndicator /></View>;
 
     return (
-      <ScrollView style={globalStyles.container}>
+      <View style={globalStyles.container}>
         <Banner />
-        <View style={globalStyles.containerSecondary}>
-          <Text style={globalStyles.text}>
-            Editar Riesgo #{id}
-          </Text>
-          <Text style={globalStyles.label}>Descripción</Text>
-          <TextInput
-              style={[globalStyles.input, { height: 100 }]}
-              placeholder="Descripción del Riesgo"
-              value={description}
-              onChangeText={setDescription}
-              multiline={true}
-              numberOfLines={4}
-              textAlignVertical="top"
-          />
-          <Text style={globalStyles.label}>Latitud</Text>
-          <TextInput style={globalStyles.input} placeholder="Latitud" value={latitude} onChangeText={setLatitude} />
+        <ScrollView>
+            <View style={globalStyles.containerSecondary}>
+            <Text style={globalStyles.text}>
+                Editar Riesgo #{id}
+            </Text>
+            <Text style={globalStyles.label}>Descripción</Text>
+            <TextInput
+                style={[globalStyles.input, { height: 100 }]}
+                placeholder="Descripción del Riesgo"
+                value={description}
+                onChangeText={setDescription}
+                multiline={true}
+                numberOfLines={4}
+                textAlignVertical="top"
+            />
+            <Text style={globalStyles.label}>Latitud</Text>
+            <TextInput style={globalStyles.input} placeholder="Latitud" value={latitude} onChangeText={setLatitude} />
 
-          <Text style={globalStyles.label}>Longitud</Text>
-          <TextInput style={globalStyles.input} placeholder="Longitud" value={longitude} onChangeText={setLongitude} />
+            <Text style={globalStyles.label}>Longitud</Text>
+            <TextInput style={globalStyles.input} placeholder="Longitud" value={longitude} onChangeText={setLongitude} />
 
-          <Pressable style={[globalStyles.button, { marginVertical: 10 }]} onPress={getLocation}>
-            <FontAwesome name="map-marker" size={24} color="white" />
-            <Text style={globalStyles.buttonText}>Obtener ubicación</Text>
-          </Pressable>
-          {locError ? <Text style={{ color: 'red', marginBottom: 8 }}>{locError}</Text> : null}
+            <Pressable style={[globalStyles.button, { marginVertical: 10 }]} onPress={getLocation}>
+                <FontAwesome name="map-marker" size={24} color="white" />
+                <Text style={globalStyles.buttonText}>Obtener ubicación</Text>
+            </Pressable>
+            {locError ? <Text style={{ color: 'red', marginBottom: 8 }}>{locError}</Text> : null}
 
-          <Text style={globalStyles.label}>Tipo de Riesgo</Text>
-          <View style={globalStyles.select}>
-            <Picker selectedValue={tipoId} onValueChange={(v) => setTipoId(v)} style={{ padding: 10 }}>
-              <Picker.Item label="── ORIGEN NATURAL ──" value="" enabled={false} />
-                <Picker.Item label="Inundacion" value={4} />
-                <Picker.Item label="Deslave" value={5} />
-                <Picker.Item label="Incendio forestal" value={6} />
-                
-                <Picker.Item label="── ORIGEN ANTRÓPICO ──" value="" enabled={false} />
-                
-                <Picker.Item label="Tendidio electrico" value={7} />
-                <Picker.Item label="Falla vial" value={8} />
-                <Picker.Item label="Estructural" value={9} />
-                <Picker.Item label="Incendio" value={10} />
-                <Picker.Item label="Vertedero" value={11} />
-                <Picker.Item label="Obstruccion de drenaje" value={12} />
-            </Picker>
-          </View>          
+            <Text style={globalStyles.label}>Tipo de Riesgo</Text>
+            <View style={globalStyles.select}>
+                <Picker selectedValue={tipoId} onValueChange={(v) => setTipoId(v)} style={{ padding: 10 }}>
+                <Picker.Item label="── ORIGEN NATURAL ──" value="" enabled={false} />
+                    <Picker.Item label="Inundacion" value={4} />
+                    <Picker.Item label="Deslave" value={5} />
+                    <Picker.Item label="Incendio forestal" value={6} />
+                    
+                    <Picker.Item label="── ORIGEN ANTRÓPICO ──" value="" enabled={false} />
+                    
+                    <Picker.Item label="Tendidio electrico" value={7} />
+                    <Picker.Item label="Falla vial" value={8} />
+                    <Picker.Item label="Estructural" value={9} />
+                    <Picker.Item label="Incendio" value={10} />
+                    <Picker.Item label="Vertedero" value={11} />
+                    <Picker.Item label="Obstruccion de drenaje" value={12} />
+                </Picker>
+            </View>          
 
-          <MultiFileUploader showUploadButton={false} onFilesChange={setImages} />
+            <MultiFileUploader showUploadButton={false} onFilesChange={setImages} />
 
-          <Pressable style={globalStyles.button} onPress={handleSubmit} disabled={submitting}>
-            <Text style={globalStyles.buttonText}>{submitting ? 'Enviando...' : 'Guardar cambios'}</Text>
-          </Pressable>
-          
-          {existingImages.length > 0 && (
-            <View style={{ marginTop: 20 }}>
-              <Text style={globalStyles.label}>Imágenes existentes</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 10 }}>
-                {existingImages.map((img) => (
-                  <View key={img.id} style={{ marginRight: 10, alignItems: 'center' }}>
-                      <Image
-                        source={{ uri: `${API_HOST}/storage/${img.url}`.trim() }} // Usar objeto con propiedad uri y trim()
-                        style={{ width: 80, height: 80, borderRadius: 8 }}
-                        resizeMode="cover"
-                        />
-                    <Pressable
-                      style={{ backgroundColor: '#d9534f', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, marginTop: 5 }}
-                      onPress={() => deleteImage(img.id)}
-                    >
-                      <Text style={{ color: '#fff', fontSize: 12 }}>Eliminar</Text>
-                    </Pressable>
-                  </View>
-                ))}
-              </ScrollView>
+            <Pressable style={globalStyles.button} onPress={handleSubmit} disabled={submitting}>
+                <Text style={globalStyles.buttonText}>{submitting ? 'Enviando...' : 'Guardar cambios'}</Text>
+            </Pressable>
+            
+            {existingImages.length > 0 && (
+                <View style={{ marginTop: 20 }}>
+                <Text style={globalStyles.label}>Imágenes existentes</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 10 }}>
+                    {existingImages.map((img) => (
+                    <View key={img.id} style={{ marginRight: 10, alignItems: 'center' }}>
+                        <Image
+                            source={{ uri: `${API_HOST}/storage/${img.url}`.trim() }} // Usar objeto con propiedad uri y trim()
+                            style={{ width: 80, height: 80, borderRadius: 8 }}
+                            resizeMode="cover"
+                            />
+                        <Pressable
+                        style={{ backgroundColor: '#d9534f', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, marginTop: 5 }}
+                        onPress={() => deleteImage(img.id)}
+                        >
+                        <Text style={{ color: '#fff', fontSize: 12 }}>Eliminar</Text>
+                        </Pressable>
+                    </View>
+                    ))}
+                </ScrollView>
+                </View>
+            )}
             </View>
-          )}
-          
-        </View>
-      </ScrollView>
+        </ScrollView>    
+    </View>
     );
 }

@@ -13,9 +13,13 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import icon from '../assets/icon.png';
 import globalStyles from '../styles/globalStyles';
+// eslint-disable-next-line import/no-duplicates
+import { colors } from '../styles/globalStyles';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Link, useRouter } from "expo-router";
 import { Picker } from '@react-native-picker/picker';
 import { API_BASE,API_HOST } from '../utils/apiConfig';
+import { pickProfileImage, appendFotoPerfil } from '../utils/fotoPerfil';
 
 export default function Register() {
   const router = useRouter();
@@ -25,6 +29,7 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [estadoId, setEstadoId] = useState('');
   const [municipioId, setMunicipioId] = useState('');
+  const [fotoAsset, setFotoAsset] = useState(null);
   const [loading, setLoading] = useState(false);
   
   // Estados para datos
@@ -226,6 +231,15 @@ export default function Register() {
     }
   };
 
+  const seleccionarFoto = async () => {
+    const { cancelled, asset, error } = await pickProfileImage();
+    if (cancelled) {
+      if (error) showAlert('Error', error);
+      return;
+    }
+    setFotoAsset(asset);
+  };
+
   // Función para manejar el registro
   async function handleRegister() {
     // Validar formulario
@@ -236,22 +250,20 @@ export default function Register() {
     try {
       setLoading(true);
       
-      // Preparar datos para enviar
-      const userData = {
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        password: password,
-        municipio_id: municipioId
-      };
+      const form = new FormData();
+      form.append('name', name.trim());
+      form.append('email', email.trim().toLowerCase());
+      form.append('password', password);
+      form.append('municipio_id', String(municipioId));
+      await appendFotoPerfil(form, fotoAsset);
       
       // Enviar solicitud a la API
       const res = await fetch(`${API_BASE}/android/register`, {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
-        body: JSON.stringify(userData),
+        body: form,
       });
       
       let data = null;
@@ -319,6 +331,33 @@ export default function Register() {
         <Text style={globalStyles.text}>
           Registro de Usuario
         </Text>
+
+        <Pressable onPress={seleccionarFoto} style={{ alignItems: 'center', marginVertical: 10 }}>
+          <View style={{
+            width: 110,
+            height: 110,
+            borderRadius: 55,
+            backgroundColor: colors.gray,
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            borderWidth: 2,
+            borderColor: colors.primary,
+          }}>
+            {fotoAsset?.uri ? (
+              <Image
+                source={{ uri: fotoAsset.uri }}
+                style={{ width: 106, height: 106 }}
+                resizeMode="cover"
+              />
+            ) : (
+              <FontAwesome name="camera" size={40} color="white" />
+            )}
+          </View>
+          <Text style={[globalStyles.textSmall, { marginTop: 5 }]}>
+            {fotoAsset ? 'Toca para cambiar la foto' : 'Subir foto de perfil (opcional)'}
+          </Text>
+        </Pressable>
         
         {/* Nombre */}
         <Text style={globalStyles.label}>Nombre Completo</Text>

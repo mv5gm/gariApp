@@ -36,7 +36,8 @@
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      ["expo-image-picker", { "photosPermission": "Permite seleccionar una foto de perfil" }]
     ]
   }
 }

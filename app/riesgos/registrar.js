@@ -139,77 +139,79 @@ export default function Registrar() {
   };
 
   return (
-    <ScrollView style={globalStyles.container}>
+    <View style={globalStyles.container}>
       <Banner/>
-      <View style={globalStyles.containerSecondary}>
-        <Text style={globalStyles.text}>Registrar Riesgo</Text>
-        <Text style={globalStyles.label}>Descripcion</Text>
-        <TextInput
-          style={[globalStyles.input, { height: 100 }]}
-          placeholder="Descripción del Riesgo"
-          textContentType="none"
-          keyboardType="default"
-          autoCapitalize="none"
-          value={description}
-          onChangeText={setDescription}
-          multiline={true}
-          numberOfLines={4}
-          textAlignVertical="top"
-        />
-        <Text style={globalStyles.label}>Latitud</Text>
-        <TextInput
-          style={globalStyles.input}
-          placeholder="Latitud"
-          textContentType="none"
-          keyboardType="default"
-          autoCapitalize="none"
-          value={latitude}
-          onChangeText={setLatitude}
-        />
-        <Text style={globalStyles.label}>Longitud</Text>
-        <TextInput
-          style={globalStyles.input}
-          placeholder="Longitud"
-          textContentType="none"
-          keyboardType="default"
-          autoCapitalize="none"
-          value={longitude}
-          onChangeText={setLongitude}
-        />
+      <ScrollView >
+        <View style={globalStyles.containerSecondary} >
+          <Text style={globalStyles.text}>Registrar Riesgo</Text>
+          <Text style={globalStyles.label}>Descripcion</Text>
+          <TextInput
+            style={[globalStyles.input, { height: 100 }]}
+            placeholder="Descripción del Riesgo"
+            textContentType="none"
+            keyboardType="default"
+            autoCapitalize="none"
+            value={description}
+            onChangeText={setDescription}
+            multiline={true}
+            numberOfLines={4}
+            textAlignVertical="top"
+          />
+          <Text style={globalStyles.label}>Latitud</Text>
+          <TextInput
+            style={globalStyles.input}
+            placeholder="Latitud"
+            textContentType="none"
+            keyboardType="default"
+            autoCapitalize="none"
+            value={latitude}
+            onChangeText={setLatitude}
+          />
+          <Text style={globalStyles.label}>Longitud</Text>
+          <TextInput
+            style={globalStyles.input}
+            placeholder="Longitud"
+            textContentType="none"
+            keyboardType="default"
+            autoCapitalize="none"
+            value={longitude}
+            onChangeText={setLongitude}
+          />
 
-        <Pressable style={[globalStyles.button, { marginVertical: 10 }]} onPress={getLocation}>
-          <FontAwesome name="map-marker" size={24} color="white" />
-          <Text style={globalStyles.buttonText}>Obtener ubicación</Text>
-        </Pressable>
-        {locError ? <Text style={{ color: 'red', marginBottom: 8 }}>{locError}</Text> : null}
+          <Pressable style={globalStyles.button} onPress={getLocation}>
+            <FontAwesome name="map-marker" size={24} color="white" />
+            <Text style={globalStyles.buttonText}>Obtener ubicación</Text>
+          </Pressable>
+          {locError ? <Text style={{ color: 'red', marginBottom: 8 }}>{locError}</Text> : null}
 
-        <Text style={globalStyles.label}>Tipo de Riesgo</Text>
-        <View style={globalStyles.select}>
-          <Picker selectedValue={tipoId} onValueChange={(v) => setTipoId(v)} style={{ padding: 10 }}>
-            <Picker.Item label="── ORIGEN NATURAL ──" value="" enabled={false} />
-            
-            <Picker.Item label="Inundacion" value={4} />
-            <Picker.Item label="Deslave" value={5} />
-            <Picker.Item label="Incendio forestal" value={6} />
-            
-            <Picker.Item label="── ORIGEN ANTRÓPICO ──" value="" enabled={false} />
-            
-            <Picker.Item label="Tendidio electrico" value={7} />
-            <Picker.Item label="Falla vial" value={8} />
-            <Picker.Item label="Estructural" value={9} />
-            <Picker.Item label="Incendio" value={10} />
-            <Picker.Item label="Vertedero" value={11} />
-            <Picker.Item label="Obstruccion de drenaje" value={12} />
-          </Picker>
+          <Text style={globalStyles.label}>Tipo de Riesgo</Text>
+          <View style={globalStyles.select}>
+            <Picker selectedValue={tipoId} onValueChange={(v) => setTipoId(v)} style={{ padding: 10 }}>
+              <Picker.Item label="── ORIGEN NATURAL ──" value="" enabled={false} />
+              
+              <Picker.Item label="Inundacion" value={4} />
+              <Picker.Item label="Deslave" value={5} />
+              <Picker.Item label="Incendio forestal" value={6} />
+              
+              <Picker.Item label="── ORIGEN ANTRÓPICO ──" value="" enabled={false} />
+              
+              <Picker.Item label="Tendidio electrico" value={7} />
+              <Picker.Item label="Falla vial" value={8} />
+              <Picker.Item label="Estructural" value={9} />
+              <Picker.Item label="Incendio" value={10} />
+              <Picker.Item label="Vertedero" value={11} />
+              <Picker.Item label="Obstruccion de drenaje" value={12} />
+            </Picker>
+          </View>
+
+          <MultiFileUploader showUploadButton={false} onFilesChange={setImages} />
+
+          {/* Usamos una función JS en onPress en vez de Link */}
+          <Pressable style={globalStyles.button} onPress={handleSubmit} disabled={submitting}>
+            <Text style={globalStyles.buttonText}>{submitting ? 'Enviando...' : 'Registrar'}</Text>
+          </Pressable>
         </View>
-
-        <MultiFileUploader showUploadButton={false} onFilesChange={setImages} />
-
-        {/* Usamos una función JS en onPress en vez de Link */}
-        <Pressable style={globalStyles.button} onPress={handleSubmit} disabled={submitting}>
-          <Text style={globalStyles.buttonText}>{submitting ? 'Enviando...' : 'Registrar'}</Text>
-        </Pressable>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }

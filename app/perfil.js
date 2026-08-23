@@ -1,64 +1,274 @@
-import { View, Text, Image, TextInput, Pressable, ScrollView } from "react-native";
-import icon from '../assets/icon.png';
+import { View, Text, TextInput, Pressable, ScrollView, ToastAndroid, Platform, Alert, ActivityIndicator, Image } from "react-native";
+// eslint-disable-next-line import/no-duplicates
 import globalStyles from '../styles/globalStyles';
+// eslint-disable-next-line import/no-duplicates
 import { colors } from '../styles/globalStyles';
-import { Link } from "expo-router";
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Banner } from '../components/banner';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { apiFetch } from '../utils/api';
+import { API_HOST } from '../utils/apiConfig';
+import { pickProfileImage, appendFotoPerfil } from '../utils/fotoPerfil';
 
 export default function Perfil() {
-  return (
-    <ScrollView style={globalStyles.container}>
-      <Banner/>  
-      <View style={globalStyles.containerSecondary}>
-        <Text style={globalStyles.title}>
-          <FontAwesome name="user-circle-o" size={50} color={colors.gray} style={{margin:5}} />
-          Editar Perfil
-        </Text>
-        
-        <Text style={globalStyles.label}>Cambiar Correo</Text>  
-        <TextInput
-          style={globalStyles.input}
-          placeholder="Correo"
-          textContentType="emailAddress"
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-        <Pressable style={globalStyles.button}  >
-          <Text style={globalStyles.buttonText}>Cambiar</Text>
-        </Pressable>          
-        
-        <View style={globalStyles.hr}/>
-        
-        <Text style={globalStyles.label}>Cambiar Usuario</Text>
-          <TextInput
-          style={globalStyles.input}
-          placeholder="Usuario"
-          />
-        <Pressable style={globalStyles.button}  >
-          <Text style={globalStyles.buttonText}>Cambiar</Text>
-        </Pressable>
-        
-        <View style={globalStyles.hr}/>
+  const [userEmail, setUserEmail] = useState('');
+  const [userName, setUserName] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [loading, setLoading] = useState(null);
+  const [fotoPerfil, setFotoPerfil] = useState(null);
 
-        <Text style={globalStyles.label}>Contraseña actual</Text>
+  useEffect(() => {
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem('user');
+        if (!raw) return;
+        const user = JSON.parse(raw);
+        setUserEmail(user.email || '');
+        setUserName(user.name || user.nombre || '');
+        setFotoPerfil(user.foto_perfil || null);
+      } catch (e) {
+        console.warn('Error leyendo usuario:', e);
+      }
+    })();
+  }, []);
+
+  const showAlert = (title, message) => {
+    if (Platform.OS === 'android') {
+      ToastAndroid.show(`${title}: ${message}`, ToastAndroid.LONG);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
+
+  async function cambiarFoto() {
+    const { cancelled, asset, error } = await pickProfileImage();
+    if (cancelled) {
+      if (error) showAlert('Error', error);
+      return;
+    }
+
+    try {
+      setLoading('foto');
+
+      const form = new FormData();
+      await appendFotoPerfil(form, asset);
+
+      const res = await apiFetch('android/updatePerfil', {
+        method: 'POST',
+        body: form,
+      });
+
+      const data = await res.json();
+
+      if (data?.success) {
+        const nuevaFoto = data.data?.foto_perfil || null;
+        setFotoPerfil(nuevaFoto);
+
+        const raw = await AsyncStorage.getItem('user');
+        if (raw) {
+          const user = JSON.parse(raw);
+          user.foto_perfil = nuevaFoto;
+          await AsyncStorage.setItem('user', JSON.stringify(user));
+        }
+
+        showAlert('Éxito', data.message || 'Foto de perfil actualizada');
+      } else {
+        showAlert('Error', data?.message || 'Error al subir la foto');
+      }
+    } catch (error) {
+      console.warn('Error subiendo foto:', error);
+      showAlert('Error', error?.message || 'Error de conexión al servidor');
+    } finally {
+      setLoading(null);
+    }
+  }
+
+  async function updatePerfil(payload, section) {
+    try {
+      setLoading(section);
+
+      if (section === 'email' && !payload.email.trim()) {
+        showAlert('Error', 'El correo es requerido');
+        return;
+      }
+
+      if (section === 'name' && !payload.name.trim()) {
+        showAlert('Error', 'El nombre es requerido');
+        return;
+      }
+
+      if (section === 'password' && (!payload.current_password || !payload.new_password)) {
+        showAlert('Error', 'Complete la contraseña actual y la nueva');
+        return;
+      }
+
+      if (section === 'password' && payload.new_password.length < 6) {
+        showAlert('Error', 'La contraseña debe tener al menos 6 caracteres');
+        return;
+      }
+
+      const res = await apiFetch('android/updatePerfil', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (data?.success) {
+        const raw = await AsyncStorage.getItem('user');
+        if (raw) {
+          const user = JSON.parse(raw);
+          const updated = { ...user };
+          if (payload.name !== undefined) updated.name = payload.name.trim();
+          if (payload.email !== undefined) updated.email = payload.email.trim().toLowerCase();
+          await AsyncStorage.setItem('user', JSON.stringify(updated));
+        }
+
+        if (payload.name !== undefined) setUserName(payload.name.trim());
+        if (payload.email !== undefined) setUserEmail(payload.email.trim().toLowerCase());
+        if (section === 'password') {
+          setCurrentPassword('');
+          setNewPassword('');
+        }
+
+        showAlert('Éxito', data.message || 'Perfil actualizado correctamente');
+      } else {
+        showAlert('Error', data?.message || 'Error al actualizar el perfil');
+      }
+    } catch (error) {
+      console.warn('Error actualizando perfil:', error);
+      showAlert('Error', error?.message || 'Error de conexión al servidor');
+    } finally {
+      setLoading(null);
+    }
+  }
+
+  return (
+    <View style={globalStyles.container}>
+      <Banner fotoPerfil={fotoPerfil}/>  
+      <ScrollView >
+        <View style={globalStyles.containerSecondary}>
+          <Text style={globalStyles.title}>
+            <FontAwesome name="user-circle-o" size={50} color={colors.gray} style={{margin:5}} />
+            Editar Perfil
+          </Text>
+
+          <View style={{ alignItems: 'center', marginBottom: 15 }}>
+            <View style={{
+              width: 120,
+              height: 120,
+              borderRadius: 60,
+              backgroundColor: colors.gray,
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+              borderWidth: 2,
+              borderColor: colors.primary,
+            }}>
+              {fotoPerfil ? (
+                <Image
+                  source={{ uri: `${API_HOST}/storage/${fotoPerfil}` }}
+                  style={{ width: 116, height: 116 }}
+                  resizeMode="cover"
+                />
+              ) : (
+                <FontAwesome name="user" size={60} color="white" />
+              )}
+            </View>
+            <Pressable
+              style={[globalStyles.button, { marginTop: 10 }, loading === 'foto' && { opacity: 0.7 }]}
+              onPress={cambiarFoto}
+              disabled={loading !== null}
+            >
+              {loading === 'foto' ? (
+                <ActivityIndicator color="white" size="small" />
+              ) : (
+                <Text style={globalStyles.buttonText}>
+                  {fotoPerfil ? 'Cambiar Foto' : 'Subir Foto'}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+
+          <View style={globalStyles.hr}/>
+
+          <Text style={globalStyles.label}>Cambiar Correo</Text>  
           <TextInput
-          style={globalStyles.input}
-          placeholder="Contraseña Actual"
-          textContentType="password"
-          secureTextEntry/>
-        <Text style={globalStyles.label}>Contraseña nueva</Text>
-          <TextInput
-          style={globalStyles.input}
-          placeholder="Nueva Contraseña"
-          textContentType="password"
-          secureTextEntry/>
-        <Pressable style={globalStyles.button}  >
-          <Text style={globalStyles.buttonText}>Cambiar</Text>
-        </Pressable> 
-      </View>
-    </ScrollView>
+            style={globalStyles.input}
+            placeholder="Correo"
+            textContentType="emailAddress"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={userEmail}
+            onChangeText={setUserEmail}
+          />
+          <Pressable
+            style={[globalStyles.button, loading === 'email' && { opacity: 0.7 }]}
+            onPress={() => updatePerfil({ email: userEmail }, 'email')}
+            disabled={loading !== null}
+          >
+            {loading === 'email' ? (
+              <ActivityIndicator color="white" size="small" />
+            ) : (
+              <Text style={globalStyles.buttonText}>Cambiar</Text>
+            )}
+          </Pressable>          
+          
+          <View style={globalStyles.hr}/>
+          
+          <Text style={globalStyles.label}>Cambiar Usuario</Text>
+            <TextInput
+            style={globalStyles.input}
+            placeholder="Usuario"
+            value={userName}
+            onChangeText={setUserName}
+            />
+          <Pressable
+            style={[globalStyles.button, loading === 'name' && { opacity: 0.7 }]}
+            onPress={() => updatePerfil({ name: userName }, 'name')}
+            disabled={loading !== null}
+          >
+            {loading === 'name' ? (
+              <ActivityIndicator color="white" size="small" />
+            ) : (
+              <Text style={globalStyles.buttonText}>Cambiar</Text>
+            )}
+          </Pressable>
+          
+          <View style={globalStyles.hr}/>
+
+          <Text style={globalStyles.label}>Contraseña actual</Text>
+            <TextInput
+            style={globalStyles.input}
+            placeholder="Contraseña Actual"
+            textContentType="password"
+            secureTextEntry
+            value={currentPassword}
+            onChangeText={setCurrentPassword}/>
+          <Text style={globalStyles.label}>Contraseña nueva</Text>
+            <TextInput
+            style={globalStyles.input}
+            placeholder="Nueva Contraseña"
+            textContentType="password"
+            secureTextEntry
+            value={newPassword}
+            onChangeText={setNewPassword}/>
+          <Pressable
+            style={[globalStyles.button, loading === 'password' && { opacity: 0.7 }]}
+            onPress={() => updatePerfil({ current_password: currentPassword, new_password: newPassword }, 'password')}
+            disabled={loading !== null}
+          >
+            {loading === 'password' ? (
+              <ActivityIndicator color="white" size="small" />
+            ) : (
+              <Text style={globalStyles.buttonText}>Cambiar</Text>
+            )}
+          </Pressable>
+        </View> 
+      </ScrollView>
+    </View>
     
   );
 }

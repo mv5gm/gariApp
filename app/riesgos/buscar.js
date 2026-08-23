@@ -128,7 +128,7 @@ export default function Buscar() {
           <Text style={{marginTop:6,width:'100%'}}>{item.descripcion}</Text>
         </View>
       </View>
-      <View style={{flexDirection:'column',justifyContent:'space-between',alignItems:'flex-end',width:'30%'}} >
+      <View style={{flexDirection:'column',justifyContent:'space-between',alignItems:'flex-end',width:'30%',minWidth:80}} >
         <View style={{flexDirection:'row',marginTop:8,justifyContent:'flex-end',width:'30%'}} >
           <Pressable onPress={() => router.push(`/riesgos/${item.id}`)} style={globalStyles.botonList}>
             <FontAwesome name="pencil" size={20} color="white" />
