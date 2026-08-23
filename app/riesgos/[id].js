@@ -26,7 +26,7 @@ export default function Edit() {
     const [tipoId, setTipoId] = useState(1);
     const [images, setImages] = useState([]);
     const [existingImages, setExistingImages] = useState([]);
-    const [submitting, setSubmitting] = useState(false);
+    const [actionLoading, setActionLoading] = useState(null);
 
     useEffect(() => {
         (async () => {
@@ -67,6 +67,7 @@ export default function Edit() {
 
     const getLocation = async () => {
         try {
+            setActionLoading('location');
             setLocError('Obteniendo ubicación...');
             const { status } = await Location.requestForegroundPermissionsAsync();
             if (status !== 'granted') {
@@ -80,6 +81,8 @@ export default function Edit() {
         } catch (e) {
             console.warn('Location error', e);
             setLocError('Error obteniendo ubicación');
+        } finally {
+            setActionLoading(null);
         }
     };
 
@@ -87,6 +90,8 @@ export default function Edit() {
       
       const confirmado = confirm('¿Estás seguro de que deseas eliminar esta imagen?');
       if (!confirmado) return;
+
+      setActionLoading(`img_${imageId}`);
 
       try {
           const res = await apiFetch(`${API_BASE}/android/eliminarImagen/${imageId}`, {
@@ -104,12 +109,14 @@ export default function Edit() {
       } catch (e) {
           console.warn('Delete image error', e);
           alert('Error', 'No se pudo eliminar la imagen');
+      } finally {
+          setActionLoading(null);
       }
     };
 
     const handleSubmit = async () => {
         try {
-            setSubmitting(true);
+            setActionLoading('submit');
             const form = new FormData();
             
             // Datos básicos
@@ -170,7 +177,7 @@ export default function Edit() {
             console.error('Error en el submit:', e);
             alert('Error', 'Error de conexión al servidor');
         } finally {
-            setSubmitting(false);
+            setActionLoading(null);
         }
     };
 
@@ -200,9 +207,19 @@ export default function Edit() {
             <Text style={globalStyles.label}>Longitud</Text>
             <TextInput style={globalStyles.input} placeholder="Longitud" value={longitude} onChangeText={setLongitude} />
 
-            <Pressable style={[globalStyles.button, { marginVertical: 10 }]} onPress={getLocation}>
-                <FontAwesome name="map-marker" size={24} color="white" />
-                <Text style={globalStyles.buttonText}>Obtener ubicación</Text>
+            <Pressable
+                style={[globalStyles.button, { marginVertical: 10 }, actionLoading === 'location' && { opacity: 0.7 }]}
+                onPress={getLocation}
+                disabled={actionLoading !== null}
+            >
+                {actionLoading === 'location' ? (
+                    <ActivityIndicator color="white" size="small" />
+                ) : (
+                    <>
+                        <FontAwesome name="map-marker" size={24} color="white" />
+                        <Text style={globalStyles.buttonText}>Obtener ubicación</Text>
+                    </>
+                )}
             </Pressable>
             {locError ? <Text style={{ color: 'red', marginBottom: 8 }}>{locError}</Text> : null}
 
@@ -227,8 +244,16 @@ export default function Edit() {
 
             <MultiFileUploader showUploadButton={false} onFilesChange={setImages} />
 
-            <Pressable style={globalStyles.button} onPress={handleSubmit} disabled={submitting}>
-                <Text style={globalStyles.buttonText}>{submitting ? 'Enviando...' : 'Guardar cambios'}</Text>
+            <Pressable
+                style={[globalStyles.button, actionLoading === 'submit' && { opacity: 0.7 }]}
+                onPress={handleSubmit}
+                disabled={actionLoading !== null}
+            >
+                {actionLoading === 'submit' ? (
+                    <ActivityIndicator color="white" size="small" />
+                ) : (
+                    <Text style={globalStyles.buttonText}>Guardar cambios</Text>
+                )}
             </Pressable>
             
             {existingImages.length > 0 && (
@@ -243,10 +268,15 @@ export default function Edit() {
                             resizeMode="cover"
                             />
                         <Pressable
-                        style={{ backgroundColor: '#d9534f', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, marginTop: 5 }}
+                        style={{ backgroundColor: '#d9534f', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, marginTop: 5, ...(actionLoading === `img_${img.id}` && { opacity: 0.7 }) }}
                         onPress={() => deleteImage(img.id)}
+                        disabled={actionLoading !== null}
                         >
-                        <Text style={{ color: '#fff', fontSize: 12 }}>Eliminar</Text>
+                        {actionLoading === `img_${img.id}` ? (
+                            <ActivityIndicator color="white" size="small" />
+                        ) : (
+                            <Text style={{ color: '#fff', fontSize: 12 }}>Eliminar</Text>
+                        )}
                         </Pressable>
                     </View>
                     ))}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ScrollView,View, Text, Image, TextInput, Pressable, ToastAndroid, Platform, Alert } from "react-native";
+import { ScrollView,View, Text, Image, TextInput, Pressable, ActivityIndicator, ToastAndroid, Platform, Alert } from "react-native";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import icon from '../assets/icon.png';
 import globalStyles from '../styles/globalStyles';
@@ -15,7 +15,7 @@ export function Login() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -33,7 +33,7 @@ export function Login() {
 
   async function handleLogin() {
     try {
-      setLoading(true);
+      setLoading('login');
       const res = await apiFetch(`android/login`, {
         method: 'POST',
         body: JSON.stringify({ email, password }),
@@ -72,7 +72,7 @@ export function Login() {
       if (Platform.OS === 'android') ToastAndroid.show(errMsg, ToastAndroid.LONG);
       else Alert.alert('', errMsg);
     } finally {
-      setLoading(false);
+      setLoading(null);
     }
   }
 
@@ -103,8 +103,16 @@ export function Login() {
         />
         
         {/* Usamos una función JS en onPress en vez de Link */}
-        <Pressable style={globalStyles.button} onPress={handleLogin} disabled={loading}>
-          <Text style={globalStyles.buttonText}>{loading ? 'Ingresando...' : 'Ingresar'}</Text>
+        <Pressable
+          style={[globalStyles.button, loading === 'login' && { opacity: 0.7 }]}
+          onPress={handleLogin}
+          disabled={loading !== null}
+        >
+          {loading === 'login' ? (
+            <ActivityIndicator color="white" size="small" />
+          ) : (
+            <Text style={globalStyles.buttonText}>Ingresar</Text>
+          )}
         </Pressable>
         <View style={{margin:10}}></View>
         <Link href="/register">

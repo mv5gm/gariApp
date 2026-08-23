@@ -1,5 +1,5 @@
 import React, { useEffect,useState } from 'react';
-import { ScrollView,View, Text, TextInput, Pressable } from "react-native";
+import { ScrollView,View, Text, TextInput, Pressable, ActivityIndicator } from "react-native";
 import { Picker } from '@react-native-picker/picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import globalStyles from '../../styles/globalStyles';
@@ -27,7 +27,7 @@ export default function Registrar() {
   useEffect(() => {
 
   }, [images]);
-  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(null);
 
   useEffect(() => {
       (async () => {
@@ -50,6 +50,7 @@ export default function Registrar() {
 
   const getLocation = async () => {
     try {
+      setLoading('location');
       setLocError('Obteniendo ubicación...');
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
@@ -69,12 +70,14 @@ export default function Registrar() {
     } catch (e) {
       console.warn('Location error', e);
       setLocError('Error obteniendo ubicación');
+    } finally {
+      setLoading(null);
     }
   };
 
   const handleSubmit = async () => {
     try {
-      setSubmitting(true);
+      setLoading('submit');
 
       const payload = {
         id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -134,7 +137,7 @@ export default function Registrar() {
       console.warn('Submit error', e);
       alert('Error', 'No se pudo enviar el formulario');
     } finally {
-      setSubmitting(false);
+      setLoading(null);
     }
   };
 
@@ -178,9 +181,19 @@ export default function Registrar() {
             onChangeText={setLongitude}
           />
 
-          <Pressable style={globalStyles.button} onPress={getLocation}>
-            <FontAwesome name="map-marker" size={24} color="white" />
-            <Text style={globalStyles.buttonText}>Obtener ubicación</Text>
+          <Pressable
+            style={[globalStyles.button, loading === 'location' && { opacity: 0.7 }]}
+            onPress={getLocation}
+            disabled={loading !== null}
+          >
+            {loading === 'location' ? (
+              <ActivityIndicator color="white" size="small" />
+            ) : (
+              <>
+                <FontAwesome name="map-marker" size={24} color="white" />
+                <Text style={globalStyles.buttonText}>Obtener ubicación</Text>
+              </>
+            )}
           </Pressable>
           {locError ? <Text style={{ color: 'red', marginBottom: 8 }}>{locError}</Text> : null}
 
@@ -207,8 +220,16 @@ export default function Registrar() {
           <MultiFileUploader showUploadButton={false} onFilesChange={setImages} />
 
           {/* Usamos una función JS en onPress en vez de Link */}
-          <Pressable style={globalStyles.button} onPress={handleSubmit} disabled={submitting}>
-            <Text style={globalStyles.buttonText}>{submitting ? 'Enviando...' : 'Registrar'}</Text>
+          <Pressable
+            style={[globalStyles.button, loading === 'submit' && { opacity: 0.7 }]}
+            onPress={handleSubmit}
+            disabled={loading !== null}
+          >
+            {loading === 'submit' ? (
+              <ActivityIndicator color="white" size="small" />
+            ) : (
+              <Text style={globalStyles.buttonText}>Registrar</Text>
+            )}
           </Pressable>
         </View>
       </ScrollView>

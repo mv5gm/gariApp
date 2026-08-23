@@ -26,7 +26,7 @@ export default function Buscar() {
 
   const [userId, setUserId] = useState(null);
   const [pendientes, setPendientes] = useState([]);
-  const [syncing, setSyncing] = useState(false);
+  const [actionLoading, setActionLoading] = useState(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQuery(query.trim()), 400);
@@ -88,7 +88,7 @@ export default function Buscar() {
   }, [router]);
 
   const onSyncNow = async () => {
-    setSyncing(true);
+    setActionLoading('sync');
     try {
       const { synced, failed } = await syncPendingRiesgos();
       await loadPendientes();
@@ -101,7 +101,7 @@ export default function Buscar() {
       console.warn('Error sincronizando:', e);
       alert('Error', 'No se pudo sincronizar');
     } finally {
-      setSyncing(false);
+      setActionLoading(null);
     }
   };
 
@@ -155,10 +155,16 @@ export default function Buscar() {
           <Text style={{ fontWeight:'700', color:'#856404' }}>
             {pendientes.length} riesgo(s) pendiente(s) de subir
           </Text>
-          <Pressable style={[globalStyles.button, { marginTop: 8 }]} onPress={onSyncNow} disabled={syncing}>
-            <Text style={globalStyles.buttonText}>
-              {syncing ? 'Sincronizando...' : 'Sincronizar ahora'}
-            </Text>
+          <Pressable
+            style={[globalStyles.button, { marginTop: 8 }, actionLoading === 'sync' && { opacity: 0.7 }]}
+            onPress={onSyncNow}
+            disabled={actionLoading !== null}
+          >
+            {actionLoading === 'sync' ? (
+              <ActivityIndicator color="white" size="small" />
+            ) : (
+              <Text style={globalStyles.buttonText}>Sincronizar ahora</Text>
+            )}
           </Pressable>
         </View>
       )}

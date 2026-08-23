@@ -32,11 +32,20 @@ const globalStyles = StyleSheet.create({
     fontSize: 15,
     margin: 10,
     textAlign: 'center',
+    fontFamily: 'helvetica',
   },
   textSmall: {
     fontSize: 14,
     margin: 10,
     textAlign: 'center',
+    fontFamily: 'arial',
+  },
+  label: {
+    alignSelf: 'flex-start',
+    marginLeft: 10,
+    fontSize: 14,
+    color: 'grey',
+    fontFamily: 'arial',
   },
   input: {
     height: 40,
@@ -86,12 +95,6 @@ const globalStyles = StyleSheet.create({
     fontSize: 12,
     color: colors.white,
     backgroundColor: colors.primary,
-  },
-  label: {
-    alignSelf: 'flex-start',
-    marginLeft: 10,
-    fontSize: 14,
-    color: 'grey',
   },
   banner: {
     width: '100%',
