@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import globalStyles from '../../styles/globalStyles';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import confirmAction from '../../utils/confirm';
@@ -27,7 +28,20 @@ export default function Eliminar() {
                     return;
                 }
 
-                const res = await apiFetch(`${API_BASE}/androidRiesgos/${id}`, { method: 'DELETE' });
+                const rawUser = await AsyncStorage.getItem('user');
+                const user = rawUser ? JSON.parse(rawUser) : null;
+                const userId = user?.id ?? user?.user_id ?? null;
+
+                if (!userId) {
+                    Alert.alert('Error', 'Usuario no especificado');
+                    router.replace('/');
+                    return;
+                }
+
+                const res = await apiFetch(
+                    `${API_BASE}/androidRiesgos/${id}?user_id=${encodeURIComponent(userId)}`,
+                    { method: 'DELETE' }
+                );
                 if (!res.ok) throw new Error('Error eliminando');
                 Alert.alert('Eliminado', 'Riesgo eliminado correctamente');
                 router.replace('/riesgos/buscar');
@@ -39,7 +53,7 @@ export default function Eliminar() {
                 setLoading(false);
             }
         })();
-    }, []);
+    }, [id, router]);
 
     return (
         <View style={globalStyles.containerSmall}>

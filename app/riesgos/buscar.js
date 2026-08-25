@@ -129,7 +129,7 @@ export default function Buscar() {
         </View>
       </View>
       <View style={{flexDirection:'column',justifyContent:'space-between',alignItems:'flex-end',width:'30%',minWidth:80}} >
-        <View style={{flexDirection:'row',marginTop:8,justifyContent:'flex-end',width:'30%'}} >
+        <View style={{flexDirection:'row',marginTop:8,justifyContent:'flex-end'}} >
           <Pressable onPress={() => router.push(`/riesgos/${item.id}`)} style={globalStyles.botonList}>
             <FontAwesome name="pencil" size={20} color="white" />
           </Pressable>
@@ -142,9 +142,9 @@ export default function Buscar() {
   );
 
   const header = (
-    <View style={globalStyles.containerSecondary}>
-      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',width:'100%',marginBottom:10}}>
-        <Link href="/riesgos/registrar" style={globalStyles.itemMenu}>
+    <View style={{ margin: 10}}>
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',width:'100%',margin:0,padding:0}}>
+        <Link href="/riesgos/registrar" style={globalStyles.button}>
           <Text>
             <FontAwesome name="plus" size={18} /> Registrar
           </Text>
@@ -156,7 +156,7 @@ export default function Buscar() {
             {pendientes.length} riesgo(s) pendiente(s) de subir
           </Text>
           <Pressable
-            style={[globalStyles.button, { marginTop: 8 }, actionLoading === 'sync' && { opacity: 0.7 }]}
+            style={[globalStyles.button, actionLoading === 'sync' && { opacity: 0.7 }]}
             onPress={onSyncNow}
             disabled={actionLoading !== null}
           >

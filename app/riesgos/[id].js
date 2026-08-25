@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View, Text, TextInput, Pressable, ActivityIndicator, Image, Platform } from 'react-native';
+import { ScrollView, View, Text, TextInput, Pressable, ActivityIndicator, Image, Platform, Modal, StyleSheet } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import globalStyles from '../../styles/globalStyles';
@@ -27,6 +27,7 @@ export default function Edit() {
     const [images, setImages] = useState([]);
     const [existingImages, setExistingImages] = useState([]);
     const [actionLoading, setActionLoading] = useState(null);
+    const [viewerIndex, setViewerIndex] = useState(null);
 
     useEffect(() => {
         (async () => {
@@ -100,7 +101,11 @@ export default function Edit() {
           });
           const json = await res.json().catch(() => null);
           if (res.ok && json?.success) {
-              setExistingImages(prev => prev.filter(img => img.id !== imageId));
+              const next = existingImages.filter(img => img.id !== imageId);
+              setExistingImages(next);
+              if (viewerIndex !== null && viewerIndex >= next.length) {
+                  setViewerIndex(next.length > 0 ? next.length - 1 : null);
+              }
               alert('Éxito', 'Imagen eliminada correctamente');
           } else {
               const msg = json?.message || 'Error eliminando imagen';
@@ -260,13 +265,15 @@ export default function Edit() {
                 <View style={{ marginTop: 20 }}>
                 <Text style={globalStyles.label}>Imágenes existentes</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 10 }}>
-                    {existingImages.map((img) => (
+                    {existingImages.map((img, index) => (
                     <View key={img.id} style={{ marginRight: 10, alignItems: 'center' }}>
+                        <Pressable onPress={() => setViewerIndex(index)}>
                         <Image
                             source={{ uri: `${API_HOST}/storage/${img.url}`.trim() }} // Usar objeto con propiedad uri y trim()
                             style={{ width: 80, height: 80, borderRadius: 8 }}
                             resizeMode="cover"
                             />
+                        </Pressable>
                         <Pressable
                         style={{ backgroundColor: '#d9534f', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, marginTop: 5, ...(actionLoading === `img_${img.id}` && { opacity: 0.7 }) }}
                         onPress={() => deleteImage(img.id)}
@@ -284,7 +291,61 @@ export default function Edit() {
                 </View>
             )}
             </View>
-        </ScrollView>    
+        </ScrollView>
+
+        {viewerIndex !== null && existingImages[viewerIndex] && (
+            <Modal
+                visible
+                transparent
+                animationType="fade"
+                onRequestClose={() => setViewerIndex(null)}
+            >
+                <Pressable style={styles.viewerOverlay} onPress={() => setViewerIndex(null)}>
+                    <Pressable style={styles.viewerContent} onPress={() => {}}>
+                        <Image
+                            source={{ uri: `${API_HOST}/storage/${existingImages[viewerIndex].url}`.trim() }}
+                            style={styles.viewerImage}
+                            resizeMode="contain"
+                        />
+                        <Text style={styles.viewerCounter}>
+                            {viewerIndex + 1} / {existingImages.length}
+                        </Text>
+                        <View style={styles.viewerControls}>
+                            <Pressable
+                                style={[styles.viewerButton, viewerIndex === 0 && styles.viewerButtonDisabled]}
+                                onPress={() => setViewerIndex(viewerIndex - 1)}
+                                disabled={viewerIndex === 0}
+                            >
+                                <FontAwesome name="chevron-left" size={20} color="#fff" />
+                            </Pressable>
+                            <Pressable
+                                style={styles.viewerButton}
+                                onPress={() => setViewerIndex(null)}
+                            >
+                                <FontAwesome name="times" size={20} color="#fff" />
+                            </Pressable>
+                            <Pressable
+                                style={[styles.viewerButton, viewerIndex === existingImages.length - 1 && styles.viewerButtonDisabled]}
+                                onPress={() => setViewerIndex(viewerIndex + 1)}
+                                disabled={viewerIndex === existingImages.length - 1}
+                            >
+                                <FontAwesome name="chevron-right" size={20} color="#fff" />
+                            </Pressable>
+                        </View>
+                    </Pressable>
+                </Pressable>
+            </Modal>
+        )}
     </View>
     );
 }
+
+const styles = StyleSheet.create({
+    viewerOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center' },
+    viewerContent: { width: '100%', alignItems: 'center' },
+    viewerImage: { width: 360, height: 360 },
+    viewerCounter: { color: '#fff', marginTop: 10, fontSize: 14 },
+    viewerControls: { flexDirection: 'row', marginTop: 15 },
+    viewerButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.15)', justifyContent: 'center', alignItems: 'center', marginHorizontal: 12 },
+    viewerButtonDisabled: { opacity: 0.3 },
+});
