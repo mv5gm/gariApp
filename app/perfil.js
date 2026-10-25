@@ -9,7 +9,7 @@ import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiFetch } from '../utils/api';
 import { API_HOST } from '../utils/apiConfig';
-import { pickProfileImage, appendFotoPerfil } from '../utils/fotoPerfil';
+import { pickProfileImage, takeProfileImage, appendFotoPerfil } from '../utils/fotoPerfil';
 
 export default function Perfil() {
   const [userEmail, setUserEmail] = useState('');
@@ -42,15 +42,19 @@ export default function Perfil() {
     }
   };
 
-  async function cambiarFoto() {
-    const { cancelled, asset, error } = await pickProfileImage();
+  async function cambiarFoto(origen = 'galeria') {
+    const { cancelled, asset, error } =
+      origen === 'camara' ? await takeProfileImage() : await pickProfileImage();
+
     if (cancelled) {
       if (error) showAlert('Error', error);
       return;
     }
 
+    const accion = origen === 'camara' ? 'foto-camara' : 'foto-galeria';
+
     try {
-      setLoading('foto');
+      setLoading(accion);
 
       const form = new FormData();
       await appendFotoPerfil(form, asset);
@@ -177,19 +181,36 @@ export default function Perfil() {
                 <FontAwesome name="user" size={60} color="white" />
               )}
             </View>
-            <Pressable
-              style={[globalStyles.button, { marginTop: 10 }, loading === 'foto' && { opacity: 0.7 }]}
-              onPress={cambiarFoto}
-              disabled={loading !== null}
-            >
-              {loading === 'foto' ? (
-                <ActivityIndicator color="white" size="small" />
-              ) : (
-                <Text style={globalStyles.buttonText}>
-                  {fotoPerfil ? 'Cambiar Foto' : 'Subir Foto'}
-                </Text>
-              )}
-            </Pressable>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, width: '100%' }}>
+              <Pressable
+                style={[globalStyles.button, { flex: 1, marginVertical: 0 }, loading === 'foto-camara' && { opacity: 0.7 }]}
+                onPress={() => cambiarFoto('camara')}
+                disabled={loading !== null}
+              >
+                {loading === 'foto-camara' ? (
+                  <ActivityIndicator color="white" size="small" />
+                ) : (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <FontAwesome name="camera" size={16} color="white" />
+                    <Text style={globalStyles.buttonText}>Tomar Foto</Text>
+                  </View>
+                )}
+              </Pressable>
+              <Pressable
+                style={[globalStyles.button, { flex: 1, marginVertical: 0 }, loading === 'foto-galeria' && { opacity: 0.7 }]}
+                onPress={() => cambiarFoto('galeria')}
+                disabled={loading !== null}
+              >
+                {loading === 'foto-galeria' ? (
+                  <ActivityIndicator color="white" size="small" />
+                ) : (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <FontAwesome name="image" size={16} color="white" />
+                    <Text style={globalStyles.buttonText}>Galería</Text>
+                  </View>
+                )}
+              </Pressable>
+            </View>
           </View>
 
           <View style={globalStyles.hr}/>

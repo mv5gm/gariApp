@@ -19,7 +19,20 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Link, useRouter } from "expo-router";
 import { Picker } from '@react-native-picker/picker';
 import { API_BASE,API_HOST } from '../utils/apiConfig';
-import { pickProfileImage, appendFotoPerfil } from '../utils/fotoPerfil';
+import { pickProfileImage, takeProfileImage, appendFotoPerfil } from '../utils/fotoPerfil';
+import { formatFechaInput, fechaToISO } from '../utils/fecha';
+
+const JERARQUIAS_POR_DEFECTO = [
+  'Oficial I',
+  'Oficial II',
+  'Oficial III',
+  'Supervisor I',
+  'Supervisor II',
+  'Supervisor III',
+  'Coordinador I',
+  'Coordinador II',
+  'Coordinador III',
+];
 
 export default function Register() {
   const router = useRouter();
@@ -27,6 +40,8 @@ export default function Register() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [fechaNacimiento, setFechaNacimiento] = useState('');
+  const [jerarquia, setJerarquia] = useState('');
   const [estadoId, setEstadoId] = useState('');
   const [municipioId, setMunicipioId] = useState('');
   const [fotoAsset, setFotoAsset] = useState(null);
@@ -35,6 +50,7 @@ export default function Register() {
   // Estados para datos
   const [estados, setEstados] = useState([]);
   const [municipios, setMunicipios] = useState([]);
+  const [jerarquias, setJerarquias] = useState(JERARQUIAS_POR_DEFECTO);
   
   // Estados para carga
   const [loadingEstados, setLoadingEstados] = useState(true);
@@ -43,6 +59,7 @@ export default function Register() {
   // Cargar estados al iniciar
   useEffect(() => {
     loadEstados();
+    loadJerarquias();
     
     // Verificar si ya hay sesión
     (async () => {
@@ -135,6 +152,27 @@ export default function Register() {
     ];
   };
 
+  // Cargar jerarquías desde la API (con fallback local)
+  const loadJerarquias = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/android/jerarquias`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      if (!res.ok) return;
+
+      const data = await res.json();
+      const lista = Array.isArray(data) ? data : data?.data;
+
+      if (Array.isArray(lista) && lista.length > 0) {
+        setJerarquias(lista);
+      }
+    } catch (error) {
+      console.warn('Error cargando jerarquías:', error);
+    }
+  };
+
   // Función para cargar municipios desde la API
   const loadMunicipios = async (estadoId) => {
     try {
@@ -179,6 +217,21 @@ export default function Register() {
   const validateForm = () => {
     if (!name.trim()) {
       showAlert('Error', 'El nombre es requerido');
+      return false;
+    }
+    
+    if (!fechaNacimiento.trim()) {
+      showAlert('Error', 'La fecha de nacimiento es requerida');
+      return false;
+    }
+    
+    if (!fechaToISO(fechaNacimiento)) {
+      showAlert('Error', 'Ingrese una fecha de nacimiento válida (DD/MM/AAAA)');
+      return false;
+    }
+    
+    if (!jerarquia) {
+      showAlert('Error', 'Seleccione una jerarquía');
       return false;
     }
     
@@ -231,8 +284,18 @@ export default function Register() {
     }
   };
 
-  const seleccionarFoto = async () => {
-    const { cancelled, asset, error } = await pickProfileImage();
+  const seleccionarFoto = async (origen = 'galeria') => {
+    let resultado;
+
+    try {
+      resultado =
+        origen === 'camara' ? await takeProfileImage() : await pickProfileImage();
+    } catch (e) {
+      showAlert('Error', e?.message || 'No se pudo obtener la imagen');
+      return;
+    }
+
+    const { cancelled, asset, error } = resultado;
     if (cancelled) {
       if (error) showAlert('Error', error);
       return;
@@ -254,6 +317,8 @@ export default function Register() {
       form.append('name', name.trim());
       form.append('email', email.trim().toLowerCase());
       form.append('password', password);
+      form.append('fecha_nacimiento', fechaToISO(fechaNacimiento));
+      form.append('jerarquias', jerarquia);
       form.append('municipio_id', String(municipioId));
       await appendFotoPerfil(form, fotoAsset);
       
@@ -290,6 +355,9 @@ export default function Register() {
               if (loginData.success) {
                 const user = Array.isArray(loginData.data) ? loginData.data[0] : loginData.data;
                 await AsyncStorage.setItem('user', JSON.stringify(user));
+                if (loginData.token) {
+                  await AsyncStorage.setItem('user_token', loginData.token);
+                }
                 router.replace('/home');
                 return;
               }
@@ -332,7 +400,7 @@ export default function Register() {
           Registro de Usuario
         </Text>
 
-        <Pressable onPress={seleccionarFoto} style={{ alignItems: 'center', marginVertical: 10 }}>
+        <View style={{ alignItems: 'center', marginVertical: 10, width: '100%' }}>
           <View style={{
             width: 110,
             height: 110,
@@ -354,10 +422,30 @@ export default function Register() {
               <FontAwesome name="camera" size={40} color="white" />
             )}
           </View>
-          <Text style={[globalStyles.textSmall, { marginTop: 5 }]}>
-            {fotoAsset ? 'Toca para cambiar la foto' : 'Subir foto de perfil (opcional)'}
+          <Text style={[globalStyles.textSmall, { marginTop: 5, marginBottom: 0 }]}>
+            Foto de perfil (opcional)
           </Text>
-        </Pressable>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 8, width: '100%' }}>
+            <Pressable
+              style={[globalStyles.button, { flex: 1, marginVertical: 0 }]}
+              onPress={() => seleccionarFoto('camara')}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <FontAwesome name="camera" size={16} color="white" />
+                <Text style={globalStyles.buttonText}>Tomar Foto</Text>
+              </View>
+            </Pressable>
+            <Pressable
+              style={[globalStyles.button, { flex: 1, marginVertical: 0 }]}
+              onPress={() => seleccionarFoto('galeria')}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <FontAwesome name="image" size={16} color="white" />
+                <Text style={globalStyles.buttonText}>Subir Imagen</Text>
+              </View>
+            </Pressable>
+          </View>
+        </View>
         
         {/* Nombre */}
         <Text style={globalStyles.label}>Nombre Completo</Text>
@@ -401,6 +489,37 @@ export default function Register() {
           value={confirmPassword}
           onChangeText={setConfirmPassword}
         />
+        
+        {/* Fecha de Nacimiento */}
+        <Text style={globalStyles.label}>Fecha de Nacimiento</Text>
+        <TextInput
+          style={globalStyles.input}
+          placeholder="DD/MM/AAAA"
+          value={fechaNacimiento}
+          onChangeText={(value) => setFechaNacimiento(formatFechaInput(value))}
+          keyboardType="number-pad"
+          maxLength={10}
+          autoComplete="birthdate-full"
+          textContentType="birthdate"
+        />
+        
+        {/* Jerarquía */}
+        <Text style={globalStyles.label}>Jerarquía</Text>
+        <View style={globalStyles.select}>
+          <Picker
+            selectedValue={jerarquia}
+            onValueChange={(value) => setJerarquia(value)}
+          >
+            <Picker.Item label="Seleccione una jerarquía" value="" />
+            {jerarquias.map((item) => (
+              <Picker.Item
+                key={item}
+                label={item}
+                value={item}
+              />
+            ))}
+          </Picker>
+        </View>
         
         {/* Estado */}
         <Text style={globalStyles.label}>Estado</Text>
