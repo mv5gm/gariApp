@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, Button, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, Button, FlatList, TouchableOpacity, Pressable, StyleSheet } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
 
-export default function MultiFileUploader({ uploadUrl, onUploadComplete, onFilesChange, showUploadButton = true }) {
+export default function MultiFileUploader({ uploadUrl, onUploadComplete, onFilesChange, showUploadButton = true, useCamera = false }) {
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [rejected, setRejected] = useState([]);
@@ -65,6 +67,42 @@ export default function MultiFileUploader({ uploadUrl, onUploadComplete, onFiles
     }
   };
 
+  const takePhoto = async () => {
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        console.warn('Permiso de cámara denegado');
+        return;
+      }
+      const res = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+        allowsEditing: false,
+      });
+      if (res.canceled || !res.assets || res.assets.length === 0) return;
+      const asset = res.assets[0];
+      const name = asset.fileName || asset.uri.split('/').pop() || `foto_${Date.now()}.jpg`;
+      const entry = {
+        uri: asset.uri,
+        name,
+        size: asset.fileSize || 0,
+        mimeType: asset.mimeType || 'image/jpeg',
+      };
+      entry.raw = entry;
+      const uris = new Set(files.map(f => f.uri));
+      if (uris.has(entry.uri)) return;
+      setFiles(prev => {
+        const next = [...prev, entry];
+        if (typeof onFilesChange === 'function') {
+          onFilesChange(next);
+        }
+        return next;
+      });
+    } catch (e) {
+      console.warn('Camera error', e);
+    }
+  };
+
   const removeFile = (uri) => setFiles(prev => prev.filter(f => f.uri !== uri));
 
   // notify parent when files change due to removal
@@ -112,6 +150,12 @@ export default function MultiFileUploader({ uploadUrl, onUploadComplete, onFiles
 
   return (
     <View style={styles.container}>
+      {useCamera && (
+        <Pressable style={styles.cameraButton} onPress={takePhoto}>
+          <FontAwesome name="camera" size={20} color="#fff" />
+          <Text style={styles.cameraText}>Tomar foto</Text>
+        </Pressable>
+      )}
       <Button title="Seleccionar archivos" onPress={pickFiles} />
       <FlatList
         data={files}
@@ -145,4 +189,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 14, fontWeight: '500' },
   size: { fontSize: 12, color: '#666' },
   remove: { backgroundColor: '#d9534f', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4 },
+  cameraButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#007AFF', paddingVertical: 12, borderRadius: 6, marginBottom: 10 },
+  cameraText: { color: '#fff', fontSize: 16, marginLeft: 8 },
 });

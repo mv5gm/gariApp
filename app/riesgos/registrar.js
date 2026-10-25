@@ -1,5 +1,5 @@
 import React, { useEffect,useState } from 'react';
-import { ScrollView,View, Text, TextInput, Pressable, ActivityIndicator } from "react-native";
+import { ScrollView,View, Text, TextInput, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
 import { Picker } from '@react-native-picker/picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import globalStyles from '../../styles/globalStyles';
@@ -28,6 +28,7 @@ export default function Registrar() {
 
   }, [images]);
   const [loading, setLoading] = useState(null);
+  const [formErrors, setFormErrors] = useState({});
 
   useEffect(() => {
       (async () => {
@@ -75,7 +76,18 @@ export default function Registrar() {
     }
   };
 
+  const validate = () => {
+    const errors = {};
+    if (!description.trim()) errors.description = 'La descripción es obligatoria';
+    if (!latitude.trim()) errors.latitude = 'La latitud es obligatoria';
+    if (!longitude.trim()) errors.longitude = 'La longitud es obligatoria';
+    if (!tipoId || tipoId === 1) errors.tipoId = 'Debe seleccionar un tipo de riesgo';
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSubmit = async () => {
+    if (!validate()) return;
     try {
       setLoading('submit');
 
@@ -141,11 +153,52 @@ export default function Registrar() {
     }
   };
 
+  const handleLocalSubmit = async () => {
+    if (!validate()) return;
+    try {
+      setLoading('local');
+
+      const payload = {
+        id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        descripcion: description,
+        latitud: latitude,
+        longitud: longitude,
+        user_id: userId || null,
+        municipio_id: municipioId || null,
+        tipo_id: tipoId,
+        imagenes: images.map((f) => ({
+          uri: f.uri || (f.raw ? f.raw.uri : null),
+          name: f.name,
+          mimeType: f.mimeType || f.type,
+        })),
+        creadoEn: new Date().toISOString(),
+        intentos: 0,
+      };
+
+      const persistentImages = await persistImagenesOffline(payload.imagenes);
+      await enqueueRiesgo({ ...payload, imagenes: persistentImages });
+      alert(
+        'Guardado localmente',
+        'El riesgo se guardó en tu dispositivo y se subirá cuando lo indiques.'
+      );
+      router.replace('/riesgos/buscar');
+    } catch (e) {
+      console.warn('Local save error', e);
+      alert('Error', 'No se pudo guardar el riesgo localmente');
+    } finally {
+      setLoading(null);
+    }
+  };
+
   return (
     <View style={globalStyles.container}>
       <Banner/>
-      <ScrollView >
-        <View style={globalStyles.containerSecondary} >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" >
+          <View style={globalStyles.containerSecondary} >
           <Text style={globalStyles.text}>Registrar Riesgo</Text>
           <Text style={globalStyles.label}>Descripcion</Text>
           <TextInput
@@ -160,6 +213,7 @@ export default function Registrar() {
             numberOfLines={4}
             textAlignVertical="top"
           />
+          {formErrors.description ? <Text style={{ color: 'red', marginBottom: 8 }}>{formErrors.description}</Text> : null}
           <Text style={globalStyles.label}>Latitud</Text>
           <TextInput
             style={globalStyles.input}
@@ -170,6 +224,7 @@ export default function Registrar() {
             value={latitude}
             onChangeText={setLatitude}
           />
+          {formErrors.latitude ? <Text style={{ color: 'red', marginBottom: 8 }}>{formErrors.latitude}</Text> : null}
           <Text style={globalStyles.label}>Longitud</Text>
           <TextInput
             style={globalStyles.input}
@@ -180,6 +235,7 @@ export default function Registrar() {
             value={longitude}
             onChangeText={setLongitude}
           />
+          {formErrors.longitude ? <Text style={{ color: 'red', marginBottom: 8 }}>{formErrors.longitude}</Text> : null}
 
           <Pressable
             style={[globalStyles.button, loading === 'location' && { opacity: 0.7 }]}
@@ -216,23 +272,37 @@ export default function Registrar() {
               <Picker.Item label="Obstruccion de drenaje" value={12} />
             </Picker>
           </View>
+          {formErrors.tipoId ? <Text style={{ color: 'red', marginBottom: 8 }}>{formErrors.tipoId}</Text> : null}  
 
-          <MultiFileUploader showUploadButton={false} onFilesChange={setImages} />
+          <MultiFileUploader showUploadButton={false} useCamera onFilesChange={setImages} />
 
-          {/* Usamos una función JS en onPress en vez de Link */}
-          <Pressable
-            style={[globalStyles.button, loading === 'submit' && { opacity: 0.7 }]}
-            onPress={handleSubmit}
-            disabled={loading !== null}
-          >
-            {loading === 'submit' ? (
-              <ActivityIndicator color="white" size="small" />
-            ) : (
-              <Text style={globalStyles.buttonText}>Registrar</Text>
-            )}
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+            <Pressable
+              style={[globalStyles.button, { flex: 1 }, loading === 'submit' && { opacity: 0.7 }]}
+              onPress={handleSubmit}
+              disabled={loading !== null}
+            >
+              {loading === 'submit' ? (
+                <ActivityIndicator color="white" size="small" />
+              ) : (
+                <Text style={globalStyles.buttonText}>Registrar</Text>
+              )}
+            </Pressable>
+            <Pressable
+              style={[globalStyles.button, { flex: 1, backgroundColor: '#d3d3d3' }, loading === 'local' && { opacity: 0.7 }]}
+              onPress={handleLocalSubmit}
+              disabled={loading !== null}
+            >
+              {loading === 'local' ? (
+                <ActivityIndicator color="#333" size="small" />
+              ) : (
+                <Text style={[globalStyles.buttonText, { color: '#333' }]}>Registrar en local</Text>
+              )}
+            </Pressable>
+          </View>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }

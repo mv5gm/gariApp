@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View, Text, TextInput, Pressable, ActivityIndicator, Image, Platform, Modal, StyleSheet } from 'react-native';
+import { ScrollView, View, Text, TextInput, Pressable, ActivityIndicator, Image, Platform, Modal, StyleSheet, KeyboardAvoidingView } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import globalStyles from '../../styles/globalStyles';
@@ -27,6 +27,7 @@ export default function Edit() {
     const [images, setImages] = useState([]);
     const [existingImages, setExistingImages] = useState([]);
     const [actionLoading, setActionLoading] = useState(null);
+    const [formErrors, setFormErrors] = useState({});
     const [viewerIndex, setViewerIndex] = useState(null);
 
     useEffect(() => {
@@ -119,7 +120,18 @@ export default function Edit() {
       }
     };
 
+    const validate = () => {
+        const errors = {};
+        if (!description.trim()) errors.description = 'La descripción es obligatoria';
+        if (!latitude.trim()) errors.latitude = 'La latitud es obligatoria';
+        if (!longitude.trim()) errors.longitude = 'La longitud es obligatoria';
+        if (!tipoId || tipoId === 1) errors.tipoId = 'Debe seleccionar un tipo de riesgo';
+        setFormErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
     const handleSubmit = async () => {
+        if (!validate()) return;
         try {
             setActionLoading('submit');
             const form = new FormData();
@@ -191,7 +203,11 @@ export default function Edit() {
     return (
       <View style={globalStyles.container}>
         <Banner />
-        <ScrollView>
+        <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
             <View style={globalStyles.containerSecondary}>
             <Text style={globalStyles.text}>
                 Editar Riesgo #{id}
@@ -206,11 +222,14 @@ export default function Edit() {
                 numberOfLines={4}
                 textAlignVertical="top"
             />
+            {formErrors.description ? <Text style={{ color: 'red', marginBottom: 8 }}>{formErrors.description}</Text> : null}
             <Text style={globalStyles.label}>Latitud</Text>
             <TextInput style={globalStyles.input} placeholder="Latitud" value={latitude} onChangeText={setLatitude} />
+            {formErrors.latitude ? <Text style={{ color: 'red', marginBottom: 8 }}>{formErrors.latitude}</Text> : null}
 
             <Text style={globalStyles.label}>Longitud</Text>
             <TextInput style={globalStyles.input} placeholder="Longitud" value={longitude} onChangeText={setLongitude} />
+            {formErrors.longitude ? <Text style={{ color: 'red', marginBottom: 8 }}>{formErrors.longitude}</Text> : null}
 
             <Pressable
                 style={[globalStyles.button, { marginVertical: 10 }, actionLoading === 'location' && { opacity: 0.7 }]}
@@ -245,9 +264,10 @@ export default function Edit() {
                     <Picker.Item label="Vertedero" value={11} />
                     <Picker.Item label="Obstruccion de drenaje" value={12} />
                 </Picker>
-            </View>          
+            </View>
+            {formErrors.tipoId ? <Text style={{ color: 'red', marginBottom: 8 }}>{formErrors.tipoId}</Text> : null}          
 
-            <MultiFileUploader showUploadButton={false} onFilesChange={setImages} />
+            <MultiFileUploader showUploadButton={false} useCamera onFilesChange={setImages} />
 
             <Pressable
                 style={[globalStyles.button, actionLoading === 'submit' && { opacity: 0.7 }]}
@@ -292,6 +312,7 @@ export default function Edit() {
             )}
             </View>
         </ScrollView>
+        </KeyboardAvoidingView>
 
         {viewerIndex !== null && existingImages[viewerIndex] && (
             <Modal

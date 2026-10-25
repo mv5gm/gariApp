@@ -142,7 +142,7 @@ export default function Buscar() {
   );
 
   const header = (
-    <View style={{ margin: 10}}>
+    <View style={{ margin: 0}}>
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',width:'100%',margin:0,padding:0}}>
         <Link href="/riesgos/registrar" style={globalStyles.button}>
           <Text>

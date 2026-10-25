@@ -114,6 +114,8 @@ const globalStyles = StyleSheet.create({
     elevation: 3,
     color: colors.white,
     fontSize: 12,
+    display: 'flex',
+    justifyContent: 'center',
   },
   buttonText: {
     color: colors.white,

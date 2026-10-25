@@ -5,7 +5,7 @@ import { Login } from "./components/login";
 export default function App() {
   return (  
     <View style={styles.container}>
-      <StatusBar style="light"/>
+      <StatusBar style="dark"/>
       
       <Login/>
 
