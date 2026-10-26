@@ -23,6 +23,7 @@ import { pickProfileImage, takeProfileImage, appendFotoPerfil } from '../utils/f
 import { formatFechaInput, fechaToISO } from '../utils/fecha';
 
 const JERARQUIAS_POR_DEFECTO = [
+  'Funcionario(a)',
   'Oficial I',
   'Oficial II',
   'Oficial III',
