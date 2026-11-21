@@ -20,7 +20,8 @@ import { Link, useRouter } from "expo-router";
 import { Picker } from '@react-native-picker/picker';
 import { API_BASE,API_HOST } from '../utils/apiConfig';
 import { pickProfileImage, takeProfileImage, appendFotoPerfil } from '../utils/fotoPerfil';
-import { formatFechaInput, fechaToISO } from '../utils/fecha';
+import { fechaToISO } from '../utils/fecha';
+import DateField from '../components/DateField';
 
 const JERARQUIAS_POR_DEFECTO = [
   'Funcionario(a)',
@@ -38,6 +39,7 @@ const JERARQUIAS_POR_DEFECTO = [
 export default function Register() {
   const router = useRouter();
   const [name, setName] = useState('');
+  const [cedula, setCedula] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -220,6 +222,11 @@ export default function Register() {
       showAlert('Error', 'El nombre es requerido');
       return false;
     }
+
+    if (!cedula.trim()) {
+      showAlert('Error', 'La cédula es requerida');
+      return false;
+    }
     
     if (!fechaNacimiento.trim()) {
       showAlert('Error', 'La fecha de nacimiento es requerida');
@@ -316,6 +323,7 @@ export default function Register() {
       
       const form = new FormData();
       form.append('name', name.trim());
+      form.append('cedula', cedula.trim());
       form.append('email', email.trim().toLowerCase());
       form.append('password', password);
       form.append('fecha_nacimiento', fechaToISO(fechaNacimiento));
@@ -348,7 +356,7 @@ export default function Register() {
             const loginRes = await fetch(`${API_BASE}/android/login`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+              body: JSON.stringify({ cedula: cedula.trim(), password }),
             });
             
             if (loginRes.ok) {
@@ -396,8 +404,11 @@ export default function Register() {
   return (
     <ScrollView style={globalStyles.container}>
       <View style={globalStyles.containerSecondary}>
-        <Image source={icon} style={{ width: 120, height: 120 }} />
-        <Text style={globalStyles.text}>
+        <View style={{ position: 'absolute', right: 20, top: 20, width: '50' }}>
+          <Image source={icon} style={{ width: 50, height: 50 }} />
+        </View>
+        <View style={{ marginTop: 20 }}></View>
+        <Text style={[globalStyles.text,{textAlign: 'left', fontSize: 20, fontWeight: 'bold'}]}>
           Registro de Usuario
         </Text>
 
@@ -457,6 +468,16 @@ export default function Register() {
           onChangeText={setName}
           autoCapitalize="words"
         />
+
+        {/* Cédula */}
+        <Text style={globalStyles.label}>Cédula</Text>
+        <TextInput
+          style={globalStyles.input}
+          placeholder="Ingrese su cédula"
+          value={cedula}
+          onChangeText={setCedula}
+          keyboardType="number-pad"
+        />
         
         {/* Email */}
         <Text style={globalStyles.label}>Correo Electrónico</Text>
@@ -493,15 +514,10 @@ export default function Register() {
         
         {/* Fecha de Nacimiento */}
         <Text style={globalStyles.label}>Fecha de Nacimiento</Text>
-        <TextInput
-          style={globalStyles.input}
-          placeholder="DD/MM/AAAA"
+        <DateField
           value={fechaNacimiento}
-          onChangeText={(value) => setFechaNacimiento(formatFechaInput(value))}
-          keyboardType="number-pad"
-          maxLength={10}
-          autoComplete="birthdate-full"
-          textContentType="birthdate"
+          onChangeText={setFechaNacimiento}
+          placeholder="DD/MM/AAAA"
         />
         
         {/* Jerarquía */}

@@ -13,7 +13,7 @@ const { useRouter } = require('expo-router');
 
 export function Login() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
+  const [cedula, setCedula] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(null);
 
@@ -32,11 +32,17 @@ export function Login() {
   }, []);
 
   async function handleLogin() {
+    if (!cedula.trim()) {
+      if (Platform.OS === 'android') ToastAndroid.show('Ingrese su cédula', ToastAndroid.LONG);
+      else Alert.alert('', 'Ingrese su cédula');
+      return;
+    }
+
     try {
       setLoading('login');
       const res = await apiFetch(`android/login`, {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ cedula: cedula.trim(), password }),
       });
       let data = null;
       let msg = 'Respuesta recibida';
@@ -59,7 +65,7 @@ export function Login() {
           router.push('/home');
         }
         else{ 
-          alert('Usuario o Contraseña incorrecta');
+          alert('Cédula o Contraseña incorrecta');
           alert(msg);
         }   
       } catch (e) {
@@ -83,13 +89,13 @@ export function Login() {
         <Text style={globalStyles.text}>
           Gestión Automatizada de Riesgo Integral
         </Text>
-        <Text style={globalStyles.label}>Correo Electrónico</Text>
+        <Text style={globalStyles.label}>Cédula</Text>
         <TextInput
           style={globalStyles.input}
-          placeholder="Correo Electrónico"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
+          placeholder="Ingrese su cédula"
+          value={cedula}
+          onChangeText={setCedula}
+          keyboardType="number-pad"
           autoCapitalize="none"
         />
         <Text style={globalStyles.label}>Contraseña</Text>

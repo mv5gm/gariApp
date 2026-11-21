@@ -10,7 +10,7 @@ const { useRouter } = require('expo-router');
 
 export default function Login() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
+  const [cedula, setCedula] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -34,7 +34,7 @@ export default function Login() {
       const res = await fetch('http://gari2.test/api/android/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ cedula: cedula.trim(), password }),
       });
       let data = null;
       let msg = 'Respuesta recibida';
