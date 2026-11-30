@@ -12,13 +12,11 @@ import {
 } from "react-native";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import icon from '../assets/icon.png';
-import globalStyles from '../styles/globalStyles';
-// eslint-disable-next-line import/no-duplicates
-import { colors } from '../styles/globalStyles';
+import { colors, globalStyles } from '../styles/globalStyles';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Link, useRouter } from "expo-router";
 import { Picker } from '@react-native-picker/picker';
-import { API_BASE,API_HOST } from '../utils/apiConfig';
+import { API_BASE } from '../utils/apiConfig';
 import { pickProfileImage, takeProfileImage, appendFotoPerfil } from '../utils/fotoPerfil';
 import { fechaToISO } from '../utils/fecha';
 import DateField from '../components/DateField';
@@ -76,7 +74,7 @@ export default function Register() {
         console.warn('Error comprobando sesión en registro:', e);
       }
     })();
-  }, []);
+  });
 
   // Cargar municipios cuando cambia el estado
   useEffect(() => {
